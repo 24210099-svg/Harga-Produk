@@ -1,0 +1,46 @@
+body {
+  font-family: system-ui, sans-serif;
+  background: #f5f5f4;
+  margin: 0;
+  padding: 16px;
+  color: #222;
+}
+
+h1 { text-align: center; }
+
+#hasil {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.kartu {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
+}
+
+.kartu h3 { font-size: 1rem; margin: 0 0 8px; }
+.harga { font-weight: bold; font-size: 1.15rem; color: #c2410c; margin: 0 0 6px; }
+.coret { font-size: .85rem; font-weight: normal; color: #888; text-decoration: line-through; margin-left: 6px; }
+.info { font-size: .85rem; color: #666; margin: 2px 0; }
+.bar {
+  max-width: 1000px;
+  margin: 0 auto 14px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bar input, .bar select {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.bar input { flex: 1; min-width: 180px; }

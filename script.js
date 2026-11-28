@@ -1,0 +1,83 @@
+const API = "https://prices.openfoodfacts.org/api/v1/prices?currency=IDR&size=30";
+const HARGA_MIN = 1000;
+const hasil = document.getElementById("hasil");
+const kolomCari = document.getElementById("cari");
+const pilihUrut = document.getElementById("urut");
+
+const rupiah = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0
+});
+
+let semua = []; // tempat menyimpan data dari API
+
+async function ambilData() {
+  try {
+    const res = await fetch(API);
+    if (!res.ok) throw new Error("Status " + res.status);
+    const data = await res.json();
+    semua = data.items.filter(function (item) {
+      return item.price >= HARGA_MIN;
+    });
+    perbarui();
+  } catch (err) {
+    hasil.textContent = "Gagal memuat data: " + err.message;
+  }
+}
+
+function namaProduk(item) {
+  const p = item.product || {};
+  if (p.product_name) return p.product_name;
+  if (p.brands) return p.brands + (p.quantity ? " " + p.quantity : "");
+  return "Kode produk: " + item.product_code;
+}
+
+function namaToko(item) {
+  return item.location ? item.location.osm_name || "" : "";
+}
+
+function perbarui() {
+  const kata = kolomCari.value.toLowerCase();
+
+  // 1. saring berdasarkan kata pencarian
+  let daftar = semua.filter(function (item) {
+    return (namaProduk(item) + " " + namaToko(item)).toLowerCase().includes(kata);
+  });
+
+  // 2. urutkan
+  const urut = pilihUrut.value;
+  if (urut === "murah") daftar.sort(function (a, b) { return a.price - b.price; });
+  if (urut === "mahal") daftar.sort(function (a, b) { return b.price - a.price; });
+  if (urut === "baru")  daftar.sort(function (a, b) { return b.date.localeCompare(a.date); });
+
+  tampilkan(daftar);
+}
+
+function tampilkan(daftar) {
+  if (daftar.length === 0) {
+    hasil.textContent = "Produk tidak ditemukan.";
+    return;
+  }
+
+  hasil.innerHTML = daftar.map(function (item) {
+    const kota = item.location ? item.location.osm_address_city : "";
+    const coret = item.price_is_discounted && item.price_without_discount
+      ? `<span class="coret">${rupiah.format(item.price_without_discount)}</span>`
+      : "";
+
+    return `
+      <div class="kartu">
+        <h3>${namaProduk(item)}</h3>
+        <p class="harga">${rupiah.format(item.price)} ${coret}</p>
+        <p class="info">${namaToko(item) || "Toko tidak diketahui"}${kota ? ", " + kota : ""}</p>
+        <p class="info">${item.date}</p>
+      </div>
+    `;
+  }).join("");
+}
+
+kolomCari.addEventListener("input", perbarui);
+pilihUrut.addEventListener("change", perbarui);
+
+ambilData();
