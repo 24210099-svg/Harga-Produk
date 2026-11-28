@@ -1,8 +1,6 @@
 
-const API = "https://prices.openfoodfacts.org/api/v1/prices";
+const API = "https://prices.openfoodfacts.org/api/v1/prices?currency=IDR&size=100";
 const HARGA_MIN = 1000;
-const JUMLAH_HALAMAN = 3;
-const UKURAN_HALAMAN = 100;
 
 const hasil = document.getElementById("hasil");
 const kolomCari = document.getElementById("cari");
@@ -20,24 +18,22 @@ async function ambilData() {
   hasil.textContent = "Sedang memuat produk...";
 
   try {
-    const permintaan = [];
+    const res = await fetch(API);
 
-    for (let page = 1; page <= JUMLAH_HALAMAN; page++) {
-      const url = `${API}?currency=IDR&size=${UKURAN_HALAMAN}&page=${page}`;
-      permintaan.push(fetch(url).then(res => {
-        if (!res.ok) throw new Error("Gagal mengambil data");
-        return res.json();
-      }));
+    if (!res.ok) {
+      throw new Error("HTTP " + res.status);
     }
 
-    const halaman = await Promise.all(permintaan);
+    const data = await res.json();
 
-    semua = halaman.flatMap(data => data.items || [])
-      .filter(item => item.price >= HARGA_MIN);
+    semua = (data.items || []).filter(function (item) {
+      return item.price >= HARGA_MIN;
+    });
 
     perbarui();
 
   } catch (err) {
+    console.error(err);
     hasil.textContent = "Gagal memuat data: " + err.message;
   }
 }
@@ -47,20 +43,21 @@ function namaProduk(item) {
 
   if (p.product_name) return p.product_name;
   if (p.brands) return p.brands;
-  return "Produk " + (item.product_code || "tanpa nama");
+
+  return "Kode produk: " + item.product_code;
 }
 
 function namaToko(item) {
-  return item.location?.osm_name || "Toko tidak diketahui";
+  return item.location ? item.location.osm_name || "" : "";
 }
 
 function perbarui() {
   const kata = kolomCari.value.toLowerCase();
 
-  let daftar = semua.filter(item =>
-    (namaProduk(item) + " " + namaToko(item))
-      .toLowerCase().includes(kata)
-  );
+  let daftar = semua.filter(function (item) {
+    return (namaProduk(item) + " " + namaToko(item))
+      .toLowerCase().includes(kata);
+  });
 
   const urut = pilihUrut.value;
 
@@ -73,9 +70,7 @@ function perbarui() {
   }
 
   if (urut === "baru") {
-    daftar.sort((a, b) =>
-      (b.date || "").localeCompare(a.date || "")
-    );
+    daftar.sort((a, b) => b.date.localeCompare(a.date));
   }
 
   tampilkan(daftar);
@@ -87,43 +82,24 @@ function tampilkan(daftar) {
     return;
   }
 
-  hasil.innerHTML = `
-    <p class="jumlah-produk">
-      Menampilkan ${daftar.length} produk
-    </p>
-    <div class="daftar-produk">
-      ${daftar.map(item => {
-        const p = item.product || {};
-        const kota = item.location?.osm_address_city || "";
-        const gambar = p.image_url || "";
+  hasil.innerHTML = daftar.map(function (item) {
+    const kota = item.location
+      ? item.location.osm_address_city || ""
+      : "";
 
-        const coret = item.price_is_discounted &&
-          item.price_without_discount
-          ? `<span class="coret">${rupiah.format(item.price_without_discount)}</span>`
-          : "";
+    const coret = item.price_is_discounted && item.price_without_discount
+      ? `<span class="coret">${rupiah.format(item.price_without_discount)}</span>`
+      : "";
 
-        return `
-          <div class="kartu">
-            ${gambar
-              ? `<img class="gambar-produk"
-                  src="${gambar}"
-                  alt="${namaProduk(item)}"
-                  loading="lazy"
-                  onerror="this.style.display='none'">`
-              : `<div class="gambar-kosong">Foto tidak tersedia</div>`
-            }
-
-            <div class="isi-kartu">
-              <h3>${namaProduk(item)}</h3>
-              <p class="harga">${rupiah.format(item.price)} ${coret}</p>
-              <p class="info">${namaToko(item)}${kota ? ", " + kota : ""}</p>
-              <p class="info">${item.date || ""}</p>
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
+    return `
+      <div class="kartu">
+        <h3>${namaProduk(item)}</h3>
+        <p class="harga">${rupiah.format(item.price)} ${coret}</p>
+        <p class="info">${namaToko(item) || "Toko tidak diketahui"}${kota ? ", " + kota : ""}</p>
+        <p class="info">${item.date || ""}</p>
+      </div>
+    `;
+  }).join("");
 }
 
 kolomCari.addEventListener("input", perbarui);
