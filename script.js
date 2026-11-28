@@ -29,7 +29,7 @@ async function ambilData() {
     semua = (data.items || []).filter(function (item) {
       return item.price >= HARGA_MIN;
     });
-
+console.log("DATA PRODUK:", semua[0]);
     perbarui();
 
   } catch (err) {
@@ -76,6 +76,7 @@ function perbarui() {
   tampilkan(daftar);
 }
 
+ 
 function tampilkan(daftar) {
   if (daftar.length === 0) {
     hasil.textContent = "Produk tidak ditemukan.";
@@ -87,20 +88,31 @@ function tampilkan(daftar) {
       ? item.location.osm_address_city || ""
       : "";
 
+    const foto = item.product && item.product.image_url
+      ? `<img class="gambar-produk"
+              src="${item.product.image_url}"
+              alt="${namaProduk(item)}"
+              loading="lazy"
+              onerror="this.style.display='none'">`
+      : `<div class="gambar-kosong">Foto tidak tersedia</div>`;
+
     const coret = item.price_is_discounted && item.price_without_discount
       ? `<span class="coret">${rupiah.format(item.price_without_discount)}</span>`
       : "";
 
     return `
       <div class="kartu">
-        <h3>${namaProduk(item)}</h3>
-        <p class="harga">${rupiah.format(item.price)} ${coret}</p>
-        <p class="info">${namaToko(item) || "Toko tidak diketahui"}${kota ? ", " + kota : ""}</p>
-        <p class="info">${item.date || ""}</p>
-      </div>
+        ${foto}
+        <div class="isi-kartu">
+          <h3>${namaProduk(item)}</h3>
+          <p class="harga">${rupiah.format(item.price)} ${coret}</p>
+          <p class="info">${namaToko(item) || "Toko tidak diketahui"}${kota ? ", " + kota : ""}</p>
+          <p class="info">${item.date || ""}</p>
+        </div>
     `;
   }).join("");
 }
+
 
 kolomCari.addEventListener("input", perbarui);
 pilihUrut.addEventListener("change", perbarui);
